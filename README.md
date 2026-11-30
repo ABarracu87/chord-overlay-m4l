@@ -14,8 +14,6 @@ and a chord progression, and they are drawn behind the grid as an overlay:
 You draw notes freely, with no snapping. Each note is coloured by how it sits against the harmony.
 Export writes the notes, or a voice-led version of the chords, into a Live clip.
 
-Functional reference: Drei Music's Harmony Blueprint. This project copies none of its name, UI or content.
-
 ## Files
 
 - `pianoroll.js`: the editor and the music theory, run by a `[v8ui]` object.
