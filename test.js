@@ -1,0 +1,115 @@
+// node test.js
+const assert = require("assert");
+const T = require("./pianoroll.js");
+const eq = assert.deepStrictEqual;
+
+const Amin = T.makeKey("A", "minor"), Ador = T.makeKey("A", "dorian"), C = T.makeKey("C", "major");
+const names = (toks, key) => T.buildProgression(toks, key).map(c => c.name);
+const nums = (toks, key) => T.buildProgression(toks, key).map(c => c.numeral);
+
+// keys and spelling
+eq(T.makeKey("Eb", "major").scale.map(iv => T.spell((3 + iv) % 12, T.makeKey("Eb", "major"))), ["Eb", "F", "G", "Ab", "Bb", "C", "D"]);
+eq(Object.values(T.makeKey("G#", "harmonic").names).includes("F##"), true);
+assert.strictEqual(T.makeKey("H", "major"), null);
+
+// chord names, extended qualities, slash chords
+eq(names(["Am", "F/A", "C6/9", "G7b9", "Dm11", "Bm7b5"], Amin), ["Am", "F/A", "C6/9", "G7b9", "Dm11", "Bm7b5"]);
+assert.strictEqual(T.parseChordToken("Cxyz", C), null);
+
+// scale degrees follow the mode: 4 is minor in Aeolian, major in Dorian
+eq(names(["1", "4", "5"], Amin), ["Am", "Dm", "Em"]);
+eq(names(["1", "4", "5"], Ador), ["Am", "D", "Em"]);
+eq(nums(["1", "4", "5"], Ador), ["i", "IV", "v"]);
+eq(names(["27", "57", "1maj7", "79"], C), ["Dm7", "G7", "Cmaj7", "Bm7b5(b9)"]);
+eq(names(["5/B"], C), ["G/B"]);
+
+// Roman numerals use standard case
+eq(names(["ii7", "V7", "Imaj7", "vii°", "viiø7", "III+"], C), ["Dm7", "G7", "Cmaj7", "Bdim", "Bm7b5", "Eaug"]);
+
+// borrowed and secondary chords, numeral slash bass
+eq(names(["bVI", "bVII", "iv"], C), ["Ab", "Bb", "Fm"]);
+eq(names(["V/V", "V7/ii", "vii°7/V"], C), ["D", "A7", "F#dim7"]);
+eq(names(["I/E"], C), ["C/E"]);
+
+// lengths and key changes
+eq(T.parseLength("2"), { n: 2, unit: "bar" });
+eq(T.parseLength("3b"), { n: 3, unit: "beat" });
+eq(T.parseLength("1/2"), { n: 0.5, unit: "bar" });
+assert.strictEqual(T.parseLength("0"), null);
+const mod = T.buildProgression(["1", "@D:dorian", "1", "@:lydian", "1"], C);
+eq(mod.map(c => c.name), ["C", "Dm", "D"]);
+
+// note classes: 0 chord, 1 tension, 2 outside, 3 avoid
+const [cmaj] = T.buildProgression(["1"], C), [g7] = T.buildProgression(["57"], C);
+eq([64, 62, 65, 63, 61].map(p => T.classify(p, cmaj)), [0, 1, 3, 2, 3]); // E chord, D tension, F avoid, Eb outside, Db avoid (b9)
+assert.strictEqual(T.classify(68, g7), 2);                            // Ab over G7 = b9, allowed: outside, not avoid
+assert.strictEqual(T.classify(72, g7), 3);                            // C over G7 = 11, avoid
+
+// voice leading: C -> F -> G moves by small steps and keeps the common tone
+const v = T.voiceLead(T.buildProgression(["C", "F", "G"], C));
+const maxStep = (a, b) => Math.max(...a.map(n => Math.min(...b.map(m => Math.abs(n - m)))));
+eq(v.map(x => x.upper), [[48, 52, 55], [48, 53, 57], [47, 50, 55]]);   // C E G -> C F A -> B D G
+assert.ok(maxStep(v[1].upper, v[0].upper) <= 2 && maxStep(v[2].upper, v[1].upper) <= 2);
+eq(v.map(x => x.bass), [36, 41, 43]);
+
+// grid and quantize
+assert.strictEqual(T.parseGrid("1/16"), 0.25);
+assert.ok(Math.abs(T.parseGrid("1/8T") - 1 / 3) < 1e-9);
+eq(T.quantizeNotes([{ pitch: 60, start: 0.3, dur: 0.1, vel: 90 }], 0.25)[0], { pitch: 60, start: 0.25, dur: 0.25, vel: 90 });
+
+// chord slots: indexes into DEG/QUAL/LEN/INV option lists
+const slot = (deg, qual = 0, len = 4, inv = 0) => T.slotChord({ deg, qual, len, inv }, Amin);
+assert.strictEqual(slot(0), null);                                        // "—" = off
+eq([1, 4, 6].map(d => slot(d).name), ["Am", "Dm", "F"]);                 // auto follows the scale
+eq(T.slotChord({ deg: 4, qual: 0, len: 4, inv: 0 }, Ador).name, "D");     // ...and the mode
+eq(slot(5, 1).name, "Em7");                                               // auto 7
+eq(slot(5, 12).name, "E7");                                               // explicit 7 on degree V
+eq(slot(11).name, "F");                                                   // bVI in A minor = F
+eq(slot(16, 1).name, "B7");                                               // V/V auto 7 in A minor
+eq(slot(1, 0, 5, 1).name, "Am/C");                                        // 1st inversion
+eq(slot(1, 0, 5, 3).name, "Am");                                          // 3rd inv ignored on a triad
+eq(slot(1, 0, 0).len, { n: 1, unit: "beat" });
+eq(slot(1, 0, 3).len, { n: 0.5, unit: "bar" });
+
+// preview: default 4 one-bar chords at 120 bpm (500 ms/beat, 8 s loop). Each chord = bass + 3 voices.
+const sent = []; global.outlet = (o, ...a) => { if (o === 1) sent.push(a); };
+let now = 0; Date.now = () => now;
+T.chordsound(1);
+T.play(1);
+now = 10; T.tick();                    // just after beat 0: chord 1
+assert.strictEqual(sent.length, 4);
+eq(sent[0], [45, 70, 2000]);           // A bass, 1 bar = 2000 ms
+now = 2100; T.tick();                  // past beat 4: chord 2
+assert.strictEqual(sent.length, 8);
+now = 8050; T.tick();                  // wrapped: chords 3 and 4 flushed, chord 1 again
+assert.strictEqual(sent.length, 20);
+eq(sent[16], [45, 70, 2000]);
+// harmony off mid-chord silences it at once; back on restarts it for the remaining time
+let n = sent.length; T.chordsound(0);
+eq(sent.slice(n).map(a => a[1]), [0, 0, 0, 0]);
+n = sent.length; now = 9050; T.tick();          // beat 2.1 of the loop, harmony off: nothing sent
+assert.strictEqual(sent.length, n);
+T.chordsound(1);
+eq(sent.slice(n).map(a => a[1]), [70, 60, 60, 60]);
+assert.ok(Math.abs(sent[n][2] - 950) < 1);     // 1.9 beats left of chord 1 = 950 ms
+T.play(0);
+eq(sent[sent.length - 1], ["stop"]);
+
+// export goes to the first empty slot on the device's track; a new scene when all are full
+const calls = [], full = new Set(["0", "1"]);
+global.LiveAPI = class {
+  constructor(p) { this.path = p === "this_device canonical_parent" ? '"live_set tracks 3"' : p; }
+  getcount() { return 3; }
+  get(k) { return k === "has_clip" ? [full.has(this.path.split(" ").pop()) ? 1 : 0] : [0]; }
+  call(...a) { calls.push([this.path, ...a]); }
+  set(...a) { calls.push([this.path, "set", ...a]); }
+};
+T.exportchords();
+eq(calls[0], ["live_set tracks 3 clip_slots 2", "create_clip", 16]);
+eq(calls[1], ["live_set tracks 3 clip_slots 2 clip", "set", "name", "Chords"]);
+full.add("2"); calls.length = 0;
+T.exportchords();
+eq(calls[0], ["live_set", "create_scene", -1]);
+eq(calls[1][0], "live_set tracks 3 clip_slots 3");
+
+console.log("ok");
