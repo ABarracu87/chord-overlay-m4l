@@ -1,5 +1,7 @@
 # chord-overlay-m4l
 
+![Chord Overlay editor: Bb phrygian, i VI III vii progression with coloured notes](screenshot.png)
+
 A Max for Live MIDI Effect (Live 12, Max 9) with its own piano roll. You set a key, a mode
 and a chord progression, and they are drawn behind the grid as an overlay:
 
