@@ -27,12 +27,35 @@ const MODES = {
   dorian: [0, 2, 3, 5, 7, 9, 10], phrygian: [0, 1, 3, 5, 7, 8, 10],
   lydian: [0, 2, 4, 6, 7, 9, 11], mixolydian: [0, 2, 4, 5, 7, 9, 10],
   locrian: [0, 1, 3, 5, 6, 8, 10],
+  // The rest of Live 12's scale list. ponytail: interval sets from common definitions; "Get Live scale"
+  // reads Live's own scale_intervals, so a scale Live defines differently still comes in exact.
+  "harmonic-major": [0, 2, 4, 5, 7, 8, 11], "dorian-sharp4": [0, 2, 3, 6, 7, 9, 10],
+  "phrygian-dominant": [0, 1, 4, 5, 7, 8, 10], "lydian-augmented": [0, 2, 4, 6, 8, 9, 11],
+  "lydian-dominant": [0, 2, 4, 6, 7, 9, 10], "super-locrian": [0, 1, 3, 4, 6, 8, 10],
+  "whole-tone": [0, 2, 4, 6, 8, 10], "half-whole-dim": [0, 1, 3, 4, 6, 7, 9, 10],
+  "whole-half-dim": [0, 2, 3, 5, 6, 8, 9, 11], "minor-blues": [0, 3, 5, 6, 7, 10],
+  "minor-pentatonic": [0, 3, 5, 7, 10], "major-pentatonic": [0, 2, 4, 7, 9],
+  "spanish-8-tone": [0, 1, 3, 4, 5, 6, 8, 10], "bhairav": [0, 1, 4, 5, 7, 8, 11],
+  "hungarian-minor": [0, 2, 3, 6, 7, 8, 11], "hirajoshi": [0, 2, 3, 7, 8], "in-sen": [0, 1, 5, 7, 10],
+  "iwato": [0, 1, 5, 6, 10], "kumoi": [0, 2, 3, 7, 9], "pelog-selisir": [0, 1, 3, 7, 8],
+  "pelog-tembung": [0, 1, 5, 7, 8], "messiaen-3": [0, 2, 3, 4, 6, 7, 8, 10, 11],
+  "messiaen-4": [0, 1, 2, 5, 6, 7, 8, 11], "messiaen-5": [0, 1, 5, 6, 7, 11],
+  "messiaen-6": [0, 2, 4, 5, 6, 8, 10, 11], "messiaen-7": [0, 1, 2, 3, 5, 6, 7, 8, 9, 11],
 };
 const MODE_ALIAS = { ionian: "major", aeolian: "minor" };
-// Live 12 scale_name values we can map (others are reported, not guessed).
+// Live 12 scale_name for each mode, used by "Send scale to Live". ponytail: names as shown in Live 12's
+// Scale menu; if Live rejects one, the Max console says so.
 const LIVE_SCALES = {
-  "Major": "major", "Minor": "minor", "Harmonic Minor": "harmonic", "Melodic Minor": "melodic",
-  "Dorian": "dorian", "Phrygian": "phrygian", "Lydian": "lydian", "Mixolydian": "mixolydian", "Locrian": "locrian",
+  "Major": "major", "Minor": "minor", "Dorian": "dorian", "Mixolydian": "mixolydian", "Lydian": "lydian",
+  "Phrygian": "phrygian", "Locrian": "locrian", "Whole Tone": "whole-tone", "Half-whole Dim.": "half-whole-dim",
+  "Whole-half Dim.": "whole-half-dim", "Minor Blues": "minor-blues", "Minor Pentatonic": "minor-pentatonic",
+  "Major Pentatonic": "major-pentatonic", "Harmonic Minor": "harmonic", "Harmonic Major": "harmonic-major",
+  "Dorian #4": "dorian-sharp4", "Phrygian Dominant": "phrygian-dominant", "Melodic Minor": "melodic",
+  "Lydian Augmented": "lydian-augmented", "Lydian Dominant": "lydian-dominant", "Super Locrian": "super-locrian",
+  "8-Tone Spanish": "spanish-8-tone", "Bhairav": "bhairav", "Hungarian Minor": "hungarian-minor",
+  "Hirajoshi": "hirajoshi", "In-Sen": "in-sen", "Iwato": "iwato", "Kumoi": "kumoi",
+  "Pelog Selisir": "pelog-selisir", "Pelog Tembung": "pelog-tembung", "Messiaen 3": "messiaen-3",
+  "Messiaen 4": "messiaen-4", "Messiaen 5": "messiaen-5", "Messiaen 6": "messiaen-6", "Messiaen 7": "messiaen-7",
 };
 const LETTERS = "CDEFGAB", LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
 const SHARPS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -48,7 +71,7 @@ const QUAL = {
   7: [0, 4, 7, 10], maj7: [0, 4, 7, 11], M7: [0, 4, 7, 11], m7: [0, 3, 7, 10], "-7": [0, 3, 7, 10],
   mmaj7: [0, 3, 7, 11], mMaj7: [0, 3, 7, 11], m7b5: [0, 3, 6, 10], "ø": [0, 3, 6, 10], "ø7": [0, 3, 6, 10],
   dim7: [0, 3, 6, 9], "°7": [0, 3, 6, 9], o7: [0, 3, 6, 9], aug7: [0, 4, 8, 10], "7#5": [0, 4, 8, 10],
-  "7b5": [0, 4, 6, 10], "7sus4": [0, 5, 7, 10], "7sus": [0, 5, 7, 10],
+  "7b5": [0, 4, 6, 10], "7sus4": [0, 5, 7, 10], "7sus": [0, 5, 7, 10], "7sus4(no5)": [0, 5, 10],
   "7b9": [0, 4, 7, 10, 13], "7#9": [0, 4, 7, 10, 15], "7#11": [0, 4, 7, 10, 18], "7b13": [0, 4, 7, 10, 20],
   add9: [0, 4, 7, 14], madd9: [0, 3, 7, 14], add11: [0, 4, 7, 17], madd11: [0, 3, 7, 17],
   9: [0, 4, 7, 10, 14], maj9: [0, 4, 7, 11, 14], m9: [0, 3, 7, 10, 14], "9sus4": [0, 5, 7, 10, 14],
@@ -59,7 +82,7 @@ const QUAL = {
 // Preferred display suffix for each interval set (first key wins).
 const QUAL_NAME = {};
 for (const k of ["", "m", "dim", "aug", "sus2", "sus4", "5", "6", "m6", "6/9", "7", "maj7", "m7", "mMaj7",
-  "m7b5", "dim7", "aug7", "7b5", "7sus4", "7b9", "7#9", "7#11", "7b13", "add9", "madd9", "add11", "madd11",
+  "m7b5", "dim7", "aug7", "7b5", "7sus4", "7sus4(no5)", "7b9", "7#9", "7#11", "7b13", "add9", "madd9", "add11", "madd11",
   "9", "maj9", "m9", "9sus4", "maj9#11", "11", "m11", "13", "maj13", "m13"]) {
   const sig = QUAL[k].join(","); if (!(sig in QUAL_NAME)) QUAL_NAME[sig] = k;
 }
@@ -81,7 +104,10 @@ function makeKey(tonicName, mode) {
   const t = parseNote(tonicName);
   if (!t || !MODES[mode]) return null;
   const scale = MODES[mode], names = {};
-  scale.forEach((iv, d) => {
+  if (scale.length !== 7) {               // no one-letter-per-degree spelling: flats or sharps by tonic
+    const table = /b/.test(tonicName) || tonicName === "F" ? FLATS : SHARPS;
+    scale.forEach(iv => { names[(t.pc + iv) % 12] = table[(t.pc + iv) % 12]; });
+  } else scale.forEach((iv, d) => {
     const letter = (t.letter + d) % 7, pc = (t.pc + iv) % 12;
     const diff = ((pc - LETTER_PC[letter] + 18) % 12) - 6;   // -6..5 semitones from the natural letter
     names[pc] = LETTERS[letter] + (diff > 0 ? "#".repeat(diff) : "b".repeat(-diff));
@@ -94,9 +120,17 @@ const spell = (pc, key) => key.names[pc] || (key.flat ? FLATS : SHARPS)[pc];
 
 // Stack thirds inside the scale from degree d: count 3 = triad, 4 = seventh, ... 7 = thirteenth.
 function stackScale(scale, d, count) {
-  const abs = [];
-  for (let k = 0; k < count; k++) { const i = d + 2 * k; abs.push(scale[i % 7] + 12 * Math.floor(i / 7)); }
+  const n = scale.length, abs = [];
+  for (let k = 0; k < count; k++) { const i = d + 2 * k; abs.push(scale[i % n] + 12 * Math.floor(i / n)); }
   return abs.map(a => a - abs[0]);
+}
+// Triad on degree d. Outside 7-note scales, stacking every other note gives odd shapes (C E A in a
+// pentatonic), so take the first common triad that fits the scale, else the stacked one.
+function scaleTriad(key, d) {
+  if (key.scale.length === 7) return stackScale(key.scale, d, 3);
+  const root = key.pcs[d];
+  const q = ["", "m", "sus4", "sus2", "dim", "aug", "5"].find(q => QUAL[q].every(i => key.pcs.includes((root + i) % 12)));
+  return q !== undefined ? QUAL[q] : stackScale(key.scale, d, 3);
 }
 
 function qualityName(ivs) {
@@ -114,7 +148,7 @@ function qualityName(ivs) {
 // Roman numeral for a chord in a key, or null if its root is outside the scale.
 function romanFor(root, ivs, key) {
   const d = key.pcs.indexOf(root);
-  if (d < 0) return null;
+  if (d < 0 || key.scale.length !== 7) return null;   // numerals only mean something in 7-note scales
   const minor = ivs.includes(3) && !ivs.includes(4), dim = minor && ivs.includes(6) && !ivs.includes(7);
   const aug = ivs.includes(4) && ivs.includes(8) && !ivs.includes(7);
   const ext = ivs.some(i => i >= 9) ? (ivs.includes(11) && !minor ? "maj7" : "7") : "";
@@ -144,7 +178,7 @@ function shiftName(name, acc) {
 // (VI in A minor = F). Accidentals are measured from the major scale on the tonic, the usual
 // pop/jazz convention: bVI = Ab in C major and F in A minor.
 function degreeNote(acc, num, key) {
-  const ref = acc ? makeKey(key.tonic, "major") : key;
+  const ref = acc || key.scale.length !== 7 ? makeKey(key.tonic, "major") : key;   // numerals count major-scale degrees outside 7-note scales
   const pc = ref.pcs[ROMAN[num.toLowerCase()]];
   return { pc: (pc + (acc === "#" ? 1 : acc === "b" ? 11 : 0)) % 12, name: shiftName(ref.names[pc], acc) };
 }
@@ -172,9 +206,10 @@ function parseChordToken(tok, key) {
   if (deg) {
     // Scale degree: quality is built from the scale, so changing mode changes the chord.
     const d = +deg[1] - 1, ext = deg[2];
+    if (d >= key.scale.length) return null;            // e.g. degree 6 in a 5-note scale
     root = key.pcs[d];
-    ivs = ext === "maj7" ? stackScale(key.scale, d, 3).concat([11])
-      : stackScale(key.scale, d, ext ? { 7: 4, 9: 5, 11: 6, 13: 7 }[ext] : 3);
+    ivs = ext === "maj7" ? scaleTriad(key, d).concat([11])
+      : ext ? stackScale(key.scale, d, { 7: 4, 9: 5, 11: 6, 13: 7 }[ext]) : scaleTriad(key, d);
     if (deg[3]) bass = parseNote(deg[3]).pc;
   } else if (r) {
     const [, acc, num, mark, ext, secondary, bassNote] = r;
@@ -197,8 +232,20 @@ function parseChordToken(tok, key) {
   }
   const pcs = [...new Set(ivs.map(i => (root + i) % 12))];
   rootName = rootName || spell(root, key);
-  const name = rootName + qualityName(ivs) + (bass !== null ? "/" + spell(bass, key) : "");
+  let name = rootName + qualityName(ivs) + (bass !== null ? "/" + spell(bass, key) : "");
+  if (qualityName(ivs).startsWith("(")) name = unknownName(root, ivs, key, bass);
   return { name, rootName, numeral: numeral || romanFor(root, ivs, key), root, ivs, pcs, bass, len, key };
+}
+
+// A shape with no name of its own: try it as an inversion of a known chord (G#-C-F = Fm/G#),
+// else list its notes (D#-F-A).
+function unknownName(root, ivs, key, bass) {
+  const pcs = ivs.map(i => (root + i) % 12), low = bass !== null ? bass : root;
+  for (const r of pcs) {
+    const q = QUAL_NAME[pcs.map(p => (p - r + 12) % 12).sort((a, b) => a - b).join(",")];
+    if (q !== undefined) return spell(r, key) + q + (r !== low ? "/" + spell(low, key) : "");
+  }
+  return pcs.map(p => spell(p, key)).join("-") + (bass !== null ? "/" + spell(bass, key) : "");
 }
 
 // Tokens -> chords. "@D:dorian", "@Bb" or "@:lydian" changes the key for the chords after it.
@@ -207,7 +254,7 @@ function buildProgression(toks, baseKey, report) {
   const out = [];
   for (const t of toks.map(String)) {
     if (t === "text") continue;
-    const k = /^@([A-G][#b]?)?(?::([a-z]+))?$/.exec(t);
+    const k = /^@([A-G][#b]?)?(?::([a-z0-9#-]+))?$/.exec(t);
     if (k) {
       const nk = makeKey(k[1] || key.tonic, k[2] || key.mode);
       if (nk) key = nk; else if (report) report("can't read key change '" + t + "'");
@@ -277,7 +324,7 @@ function quantizeNotes(list, step) {
 const MAX_SLOTS = 16;
 const DEG_OPTS = ["—", "I", "II", "III", "IV", "V", "VI", "VII",
   "bII", "bIII", "#iv°", "bVI", "bVII", "V/ii", "V/iii", "V/IV", "V/V", "V/vi", "vii°/V"];
-const QUAL_OPTS = ["auto", "auto 7", "auto 9", "maj", "m", "dim", "aug", "sus2", "sus4", "5", "6", "m6",
+const QUAL_OPTS = ["from scale", "scale + 7th", "scale + 9th", "maj", "m", "dim", "aug", "sus2", "sus4", "5", "6", "m6",
   "7", "maj7", "m7", "m7b5", "dim7", "mMaj7", "7sus4", "9", "maj9", "m9", "add9", "11", "m11", "13", "7b9", "7#9"];
 const LEN_OPTS = ["1 beat", "2 beats", "3 beats", "1/2 bar", "1 bar", "2 bars", "3 bars", "4 bars"];
 const LEN_SUFFIX = [":1b", ":2b", ":3b", ":1/2", "", ":2", ":3", ":4"];
@@ -291,8 +338,8 @@ function slotChord(s, key) {
   if (!s.deg) return null;
   const label = DEG_OPTS[s.deg], q = QUAL_OPTS[s.qual], plain = s.deg <= 7;
   let tok;
-  if (q.startsWith("auto")) {
-    const ext = q === "auto 7" ? "7" : q === "auto 9" ? "9" : "";
+  if (s.qual < 3) {                    // the three "from scale" options
+    const ext = ["", "7", "9"][s.qual];
     tok = plain ? s.deg + ext : label.replace(/(\/|$)/, ext + "$1");
   } else {
     tok = parseChordToken(plain ? String(s.deg) : label, key).rootName + (q === "maj" ? "" : q);
@@ -303,6 +350,25 @@ function slotChord(s, key) {
     c.name += "/" + spell(c.bass, key);
   }
   return c;
+}
+
+// Degree menu for novices: the real chord name first, then the numeral and what the chord does.
+// ponytail: role words are rough rules of thumb by degree (1 home, 2/4 away, 3/6 calm, 5/7 tension).
+const ROLE = ["", "home", "away", "calm", "away", "tension", "calm", "tension"];
+function degLabels(key) {
+  const at = deg => slotChord({ deg, qual: 0, len: 4, inv: 0 }, key);
+  const inKey = [1, 2, 3, 4, 5, 6, 7].map(at).filter(Boolean);
+  return DEG_OPTS.map((d, i) => {
+    if (!i) return "— remove chord";
+    if (i <= 7 && i > key.scale.length) return "—   note " + i + "   not in this scale";
+    const seven = key.scale.length === 7, c = at(i), twin = i > 7 && inKey.find(k => k.name === c.name);
+    const target = d.split("/")[1];
+    const role = i <= 7 ? (seven ? ROLE[i] : "")
+      : twin ? (seven ? "same as " + twin.numeral : "already in the scale")
+      : target ? "leads to " + (seven ? at(ROMAN[target.toLowerCase()] + 1) : parseChordToken(target, key)).name
+      : "borrowed";
+    return c.name + "   " + (i > 7 ? d : seven ? c.numeral : "note " + i) + "   " + role;
+  });
 }
 
 // ---------------------------------------------------------------- state
@@ -451,7 +517,9 @@ function audition(pitch, vel) { if (typeof outlet !== "undefined") outlet(1, pit
 function fromlive() {
   const s = new LiveAPI("live_set");
   const root = +s.get("root_note")[0], name = [].concat(s.get("scale_name")).join(" ");
-  const m = LIVE_SCALES[name];
+  const ivs = [].concat(s.get("scale_intervals")).map(Number).join(",");
+  let m = Object.keys(MODES).find(k => MODES[k].join(",") === ivs) || LIVE_SCALES[name];
+  if (ivs && !m) { MODES.live = ivs.split(",").map(Number); m = "live"; }   // a scale we don't list: take Live's notes
   if (!m) { say("Live scale '" + name + "' has no match here; key unchanged"); return; }
   baseKey = makeKey(TONICS[root], m);
   outlet(0, "tonic", baseKey.tonic);
@@ -462,7 +530,8 @@ function fromlive() {
 function tolive() {
   const s = new LiveAPI("live_set");
   s.set("root_note", baseKey.pc);
-  s.set("scale_name", Object.keys(LIVE_SCALES).find(n => LIVE_SCALES[n] === baseKey.mode));
+  const name = Object.keys(LIVE_SCALES).find(n => LIVE_SCALES[n] === baseKey.mode);
+  if (name) s.set("scale_name", name); else say("Live has no scale for '" + baseKey.mode + "'");
 }
 // Readable button labels: a message box sends its first word as the message name.
 //   "Get Live scale" -> fromlive    "Send scale to Live" -> tolive
@@ -608,7 +677,7 @@ function paintSlots(g, L) {
 }
 
 function menuGeom(L) {
-  const colW = 70, rows = Math.max(1, Math.floor((L.h - menu.y - 4) / FH));
+  const colW = menu.field === "deg" ? 170 : 80, rows = Math.max(1, Math.floor((L.h - menu.y - 4) / FH));
   const cols = Math.ceil(menu.opts.length / rows);
   return { colW, rows, cols, x: Math.max(0, Math.min(menu.x, L.w - cols * colW)), y: menu.y };
 }
@@ -656,7 +725,7 @@ function onclick(x, y) {
     const c = useText ? null : prog.find(p => x >= xOf(L, p.start) && x < xOf(L, p.end));
     const f = Math.floor((y - LH - 2) / FH);
     if (c && f >= 0 && f < FIELDS.length) {
-      menu = { slot: c.slot, field: FIELDS[f][0], opts: FIELDS[f][1], x: xOf(L, c.start), y: SH };
+      menu = { slot: c.slot, field: FIELDS[f][0], opts: f === 0 ? degLabels(baseKey) : FIELDS[f][1], x: xOf(L, c.start), y: SH };
       redraw();
     }
     return;
@@ -694,5 +763,5 @@ if (typeof mgraphics !== "undefined") {
 rebuild();
 if (typeof module !== "undefined") module.exports = {
   makeKey, parseChordToken, buildProgression, parseLength, classify, voiceLead, parseGrid, quantizeNotes, spell,
-  slotChord, play, tick, chordsound, exportchords,
+  slotChord, degLabels, play, tick, chordsound, exportchords,
 };

@@ -48,8 +48,17 @@ MIDI output, not to a Live instrument.
 
 ## Key and mode
 
-- **Key** and **mode** menus. The modes are major, minor, harmonic minor, melodic minor,
-  dorian, phrygian, lydian, mixolydian and locrian.
+- **Key** and **mode** menus. The mode menu has every scale in Live 12's Scale menu: the seven
+  church modes, harmonic and melodic minor, harmonic major, dorian #4, phrygian dominant, lydian
+  augmented and dominant, super locrian, the pentatonics, minor blues, whole tone, both diminished
+  scales, 8-tone Spanish, bhairav, Hungarian minor, hirajoshi, in-sen, iwato, kumoi, the two pelog
+  scales and Messiaen modes 3 to 7.
+- Scales without 7 notes (pentatonics, blues, whole tone, diminished, Messiaen) work differently:
+  - Each chord is the first common triad that fits the scale (major, minor, sus4, sus2, dim, aug,
+    power chord).
+  - The chord menu says `note 1`, `note 2` and so on instead of Roman numerals, and degrees past
+    the end of the scale are marked "not in this scale".
+  - A shape with no common name is shown as an inversion (`Fm/G#`) or by its notes (`B-D#-F`).
 - **Get Live scale** reads Live 12's Scale setting into the device. **Send scale to Live** pushes the device's
   key to Live, so Live's own clip highlighting matches.
 - Note names are spelled for the key: Bb major shows Eb, not D#. G# harmonic minor shows F##.
@@ -65,8 +74,8 @@ list, then click an option.
 
 | Field | Options |
 |---|---|
-| Degree | `—`, I to VII, borrowed (`bII`, `bIII`, `#iv°`, `bVI`, `bVII`), secondary (`V/ii`, `V/iii`, `V/IV`, `V/V`, `V/vi`, `vii°/V`) |
-| Quality | `auto`, `auto 7` and `auto 9` build from the scale, so they change when you change the mode. Or choose a fixed quality: `maj`, `m`, `7`, `maj7`, `m7`, `m7b5`, `9` and others. |
+| Chord | Shown as the real chord name, its numeral and what it does: `home` (the tonic), `away`, `calm`, `tension`, `borrowed` or `leads to X`. Choices are I to VII, borrowed (`bII`, `bIII`, `#iv°`, `bVI`, `bVII`), secondary (`V/ii`, `V/iii`, `V/IV`, `V/V`, `V/vi`, `vii°/V`) |
+| Quality | `from scale`, `scale + 7th` and `scale + 9th` build from the scale, so they change when you change the mode. Or choose a fixed quality: `maj`, `m`, `7`, `maj7`, `m7`, `m7b5`, `9` and others. |
 | Length | 1, 2 or 3 beats, 1/2 bar, or 1 to 4 bars |
 | Inversion | root, 1st, 2nd or 3rd (3rd only applies to 7th chords) |
 

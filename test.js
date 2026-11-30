@@ -52,6 +52,16 @@ eq(v.map(x => x.upper), [[48, 52, 55], [48, 53, 57], [47, 50, 55]]);   // C E G 
 assert.ok(maxStep(v[1].upper, v[0].upper) <= 2 && maxStep(v[2].upper, v[1].upper) <= 2);
 eq(v.map(x => x.bass), [36, 41, 43]);
 
+// Live 12's other scales: non-7-note scales use flat/sharp spelling, triads that fit the scale,
+// and no numerals; unnamed shapes show as an inversion or as their notes
+const pent = T.makeKey("C", "major-pentatonic");
+eq(names(["1", "2", "3", "5"], pent), ["C", "Dsus4", "E7sus4(no5)", "Am"]);
+assert.strictEqual(T.parseChordToken("6", pent), null);                   // no 6th note in a 5-note scale
+eq(T.degLabels(pent)[6], "—   note 6   not in this scale");
+eq(names(["2", "4"], T.makeKey("A", "hungarian-minor")), ["B-D#-F", "D#-F-A"]);
+eq(names(["1", "@D:minor-blues", "4"], C), ["C", "Fm/G#"]);
+eq(names(["1"], T.makeKey("Eb", "whole-tone")), ["Ebaug"]);
+
 // grid and quantize
 assert.strictEqual(T.parseGrid("1/16"), 0.25);
 assert.ok(Math.abs(T.parseGrid("1/8T") - 1 / 3) < 1e-9);
@@ -68,6 +78,9 @@ eq(slot(11).name, "F");                                                   // bVI
 eq(slot(16, 1).name, "B7");                                               // V/V auto 7 in A minor
 eq(slot(1, 0, 5, 1).name, "Am/C");                                        // 1st inversion
 eq(slot(1, 0, 5, 3).name, "Am");                                          // 3rd inv ignored on a triad
+eq(T.degLabels(Amin).slice(0, 2), ["— remove chord", "Am   i   home"]);       // novice menu: name, numeral, role
+eq(T.degLabels(Amin)[11], "F   bVI   same as VI");                       // duplicate borrowed chord flagged
+eq(T.degLabels(C)[16], "D   V/V   leads to G");
 eq(slot(1, 0, 0).len, { n: 1, unit: "beat" });
 eq(slot(1, 0, 3).len, { n: 0.5, unit: "bar" });
 
