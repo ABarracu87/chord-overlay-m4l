@@ -14,7 +14,8 @@
 //   quantize  clear  exportnotes  exportchords
 //   fromlive (or "Get Live scale")  tolive (or "Send scale to Live")
 // Outlet 0: "tonic X" / "mode Y", so the menus follow fromlive.
-// Outlet 1: "pitch velocity ms" for [makenote], or "stop".
+// Outlet 1: "pitch velocity" for [midiformat] (velocity 0 = off). Note-offs are timed by "tick",
+// which the patch's [metro] sends all the time, not only during playback.
 
 autowatch = 1;
 inlets = 1;
@@ -354,6 +355,38 @@ function slotChord(s, key) {
 
 // Degree menu for novices: the real chord name first, then the numeral and what the chord does.
 // ponytail: role words are rough rules of thumb by degree (1 home, 2/4 away, 3/6 calm, 5/7 tension).
+// Classic progressions. Each chord = [degree, quality] as indexes into DEG_OPTS / QUAL_OPTS
+// (quality 0 = from scale, 1 = scale + 7th, 3 = maj, 4 = m, 12 = 7), one bar each. Plain degrees
+// follow the key, so a preset works in any key. Major-key presets are offered when the scale has a
+// major 3rd, minor-key ones when it has a minor 3rd, and only if every chord exists in the scale.
+const PRESETS = [
+  ["maj", "Pop", [[1], [5], [6], [4]]],
+  ["maj", "Pop, sad start", [[6], [4], [1], [5]]],
+  ["maj", "50s doo-wop", [[1], [6], [4], [5]]],
+  ["maj", "Folk / rock", [[1], [4], [5], [1]]],
+  ["maj", "Rock (bVII)", [[1], [12], [4], [1]]],
+  ["maj", "Canon", [[1], [5], [6], [3], [4], [1], [4], [5]]],
+  ["maj", "Borrowed iv", [[1], [3], [4], [4, 4]]],
+  ["maj", "Jazz ii-V-I", [[2, 1], [5, 1], [1, 1], [1, 1]]],
+  ["maj", "Jazz turnaround", [[1, 1], [6, 1], [2, 1], [5, 1]]],
+  ["maj", "12-bar blues", [[1, 12], [1, 12], [1, 12], [1, 12], [4, 12], [4, 12], [1, 12], [1, 12], [5, 12], [4, 12], [1, 12], [5, 12]]],
+  ["min", "Epic minor", [[1], [6], [3], [7]]],
+  ["min", "Minor cadence", [[1], [4], [5, 3], [1]]],
+  ["min", "Andalusian", [[1], [7], [6], [5, 3]]],
+  ["min", "Minor rock", [[1], [7], [6], [7]]],
+  ["min", "Minor circle", [[1], [4], [7], [3]]],
+  ["min", "Minor ii-V-i", [[2, 1], [5, 12], [1, 1], [1, 1]]],
+  ["min", "Minor blues", [[1, 1], [1, 1], [1, 1], [1, 1], [4, 1], [4, 1], [1, 1], [1, 1], [5, 1], [4, 1], [1, 1], [5, 1]]],
+];
+const presetSlots = pr => pr[2].map(([deg, qual]) => ({ deg, qual: qual || 0, len: 4, inv: 0 }));
+function presetsFor(key) {
+  if (key.scale.length !== 7) return [];   // degree numbers mean other chords in 5-, 6- and 8-note scales
+  const family = key.pcs.includes((key.pc + 4) % 12) ? "maj" : "min";
+  return PRESETS.filter(pr => pr[0] === family && presetSlots(pr).every(sl => slotChord(sl, key)));
+}
+// Menu label: the name, then the chords it gives in the current key.
+const presetLabels = key => presetsFor(key).length === 0 ? ["Presets need a 7-note scale"] : presetsFor(key).map(pr => pr[1] + "   " + presetSlots(pr).map(sl => slotChord(sl, key).name).join(" "));
+
 const ROLE = ["", "home", "away", "calm", "away", "tension", "calm", "tension"];
 function degLabels(key) {
   const at = deg => slotChord({ deg, qual: 0, len: 4, inv: 0 }, key);
@@ -374,6 +407,7 @@ function degLabels(key) {
 // ---------------------------------------------------------------- state
 const LOW = 36, ROWS = 61;             // C1..C6 in Live's naming (C3 = 60)
 const KW = 28, LH = 20, SH = LH + 84, HH = 30, VH = 70; // keyboard width, legend bar, slot strip bottom, chord header, velocity lane
+const PB = { x: KW + 4, w: 100 };       // "Progressions" button in the top bar
 const FH = 16;                         // slot field / menu item height
 const TOP = SH + HH;                   // top of the note area
 const EPS = 1e-6;
@@ -454,7 +488,7 @@ function play(on) {
     try { tempo = +new LiveAPI("live_set").get("tempo")[0] || 120; } catch (e) { tempo = 120; }
     t0 = Date.now(); lastBeat = 0; playing = true;
   } else {
-    playing = false; playBeat = -1; outlet(1, "stop"); redraw();
+    playing = false; playBeat = -1; release(() => true); redraw();
   }
 }
 // Harmony on/off. Takes effect at once during playback: switching off silences the chord
@@ -466,8 +500,8 @@ function chordsound(on) {
   const i = playing ? prog.findIndex(c => playBeat >= c.start && playBeat < c.end) : -1;
   if (i >= 0) {
     const v = voicings[i], ms = (prog[i].end - playBeat) * 60000 / tempo;
-    outlet(1, v.bass, on ? 70 : 0, ms);
-    for (const p of v.upper) outlet(1, p, on ? 60 : 0, ms);
+    if (on) { start(v.bass, 70, ms, "chord"); for (const p of v.upper) start(p, 60, ms, "chord"); }
+    else release(v => v.src === "chord");
   }
   redraw();
 }
@@ -478,15 +512,30 @@ function mutenotes(m) {
   if (m === muteNotes) return;
   muteNotes = m;
   if (!playing) return;
-  const msPerBeat = 60000 / tempo;
-  for (const n of notes) {
-    if (playBeat >= n.start && playBeat < n.start + n.dur)
-      outlet(1, n.pitch, m ? 0 : n.vel, (n.start + n.dur - playBeat) * msPerBeat);
-  }
+  if (m) { release(v => v.src === "note"); return; }
+  for (const n of notes)
+    if (playBeat >= n.start && playBeat < n.start + n.dur) start(n.pitch, n.vel, (n.start + n.dur - playBeat) * 60000 / tempo, "note");
+}
+
+// Sounding notes. Several sources can share a pitch (a written note on a chord tone): a pitch is
+// released only when its last voice ends, so a short note can't cut off a held chord tone.
+// Output is "pitch velocity" for [midiformat]; velocity 0 = note off.
+let voices = [];
+function start(pitch, vel, ms, src) {
+  if (voices.some(v => v.pitch === pitch)) outlet(1, pitch, 0);   // retrigger so the new attack is heard
+  outlet(1, pitch, vel);
+  voices.push({ pitch, offAt: Date.now() + ms, src });
+}
+function release(match) {
+  const gone = voices.filter(match);
+  voices = voices.filter(v => !match(v));
+  for (const p of new Set(gone.map(v => v.pitch))) if (!voices.some(v => v.pitch === p)) outlet(1, p, 0);
 }
 
 // Called by a [metro]. Sends every note that starts in [lastBeat, now).
 function tick() {
+  const now = Date.now();
+  release(v => v.offAt <= now);
   if (!playing) return;
   const total = totalBeats(), msPerBeat = 60000 / tempo;
   let beat = (Date.now() - t0) / msPerBeat;
@@ -501,17 +550,17 @@ function tick() {
 
 function emit(from, to, msPerBeat) {
   const inWin = t => t >= from - EPS && t < to - EPS;
-  if (!muteNotes) for (const n of notes) if (inWin(n.start)) outlet(1, n.pitch, n.vel, n.dur * msPerBeat);
+  if (!muteNotes) for (const n of notes) if (inWin(n.start)) start(n.pitch, n.vel, n.dur * msPerBeat, "note");
   if (!chordSound) return;
   prog.forEach((c, i) => {
     if (!inWin(c.start)) return;
     const ms = (c.end - c.start) * msPerBeat, v = voicings[i];
-    outlet(1, v.bass, 70, ms);
-    for (const p of v.upper) outlet(1, p, 60, ms);
+    start(v.bass, 70, ms, "chord");
+    for (const p of v.upper) start(p, 60, ms, "chord");
   });
 }
 
-function audition(pitch, vel) { if (typeof outlet !== "undefined") outlet(1, pitch, vel || 100, 250); }
+function audition(pitch, vel) { start(pitch, vel || 100, 250, "audition"); }
 
 // Read Live 12's Scale setting into the device.
 function fromlive() {
@@ -606,7 +655,9 @@ function paint() {
 
   // top bar: key and time signature left, colour legend right
   rect(g, 0, 0, L.w, LH, 0.12, 0.11, 0.16, 1);
-  text(g, KW + 6, 14, baseKey.tonic + " " + baseKey.mode + "   " + sig[0] + "/" + sig[1] + (useText ? "   (text input)" : ""), 11, 0.75, 0.72, 0.85);
+  rect(g, PB.x, 2, PB.w, LH - 4, 0.3, 0.22, 0.45, 1);
+  text(g, PB.x + 6, 14, "Progressions \u25BE", 10, 0.92, 0.9, 0.98);
+  text(g, PB.x + PB.w + 10, 14, baseKey.tonic + " " + baseKey.mode + "   " + sig[0] + "/" + sig[1] + (useText ? "   (text input)" : ""), 11, 0.75, 0.72, 0.85);
   const lx = L.w - LEGEND.length * 62;
   LEGEND.forEach((s, i) => {
     rect(g, lx + i * 62, 6, 8, 8, ...COLORS[i], 1);
@@ -677,13 +728,13 @@ function paintSlots(g, L) {
 }
 
 function menuGeom(L) {
-  const colW = menu.field === "deg" ? 170 : 80, rows = Math.max(1, Math.floor((L.h - menu.y - 4) / FH));
+  const colW = menu.field === "preset" ? 330 : menu.field === "deg" ? 170 : 80, rows = Math.max(1, Math.floor((L.h - menu.y - 4) / FH));
   const cols = Math.ceil(menu.opts.length / rows);
   return { colW, rows, cols, x: Math.max(0, Math.min(menu.x, L.w - cols * colW)), y: menu.y };
 }
 
 function paintMenu(g, L) {
-  const M = menuGeom(L), sel = slots[menu.slot][menu.field];
+  const M = menuGeom(L), sel = menu.field === "preset" ? -1 : slots[menu.slot][menu.field];
   rect(g, M.x, M.y, M.cols * M.colW, Math.min(menu.opts.length, M.rows) * FH, 0.16, 0.15, 0.22, 0.97);
   menu.opts.forEach((o, i) => {
     const x = M.x + Math.floor(i / M.rows) * M.colW, y = M.y + (i % M.rows) * FH;
@@ -710,13 +761,17 @@ function onclick(x, y) {
     const M = menuGeom(L), col = Math.floor((x - M.x) / M.colW), row = Math.floor((y - M.y) / FH);
     const i = col * M.rows + row;
     if (x >= M.x && col < M.cols && row >= 0 && row < M.rows && i < menu.opts.length) {
-      if (menu.field === "deg" && i === 0) slots.splice(menu.slot, 1);
+      if (menu.field === "preset") { const pr = presetsFor(baseKey)[i]; if (pr) slots = presetSlots(pr); }
+      else if (menu.field === "deg" && i === 0) slots.splice(menu.slot, 1);
       else slots[menu.slot][menu.field] = i;
       useText = false; rebuild();
     }
     menu = null; redraw(); return;
   }
-  if (y < LH) return;
+  if (y < LH) {                         // top bar: only the Progressions button
+    if (x >= PB.x && x < PB.x + PB.w) { menu = { field: "preset", opts: presetLabels(baseKey), x: PB.x, y: LH }; redraw(); }
+    return;
+  }
   if (y < SH) {
     if (x < KW) {                       // "+": add a chord (copy of the last one), or leave text mode
       if (!useText && slots.length < MAX_SLOTS) slots.push(Object.assign({}, slots[slots.length - 1] || { deg: 1, qual: 0, len: 4, inv: 0 }));
@@ -763,5 +818,5 @@ if (typeof mgraphics !== "undefined") {
 rebuild();
 if (typeof module !== "undefined") module.exports = {
   makeKey, parseChordToken, buildProgression, parseLength, classify, voiceLead, parseGrid, quantizeNotes, spell,
-  slotChord, degLabels, play, tick, chordsound, exportchords,
+  slotChord, degLabels, presetLabels, play, tick, chordsound, mutenotes, audition, exportchords,
 };

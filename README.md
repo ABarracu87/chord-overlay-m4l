@@ -63,6 +63,19 @@ MIDI output, not to a Live instrument.
   key to Live, so Live's own clip highlighting matches.
 - Note names are spelled for the key: Bb major shows Eb, not D#. G# harmonic minor shows F##.
 
+## Progression presets
+
+Click **Progressions** in the top bar to pick a classic progression. Each one is shown with the
+chords it gives in your current key, so you can see what you'll get before you choose. Picking one
+fills the chord slots; after that you can change any slot or add more with **+**.
+
+- Major keys (and lydian, mixolydian): Pop, Pop with a sad start, 50s doo-wop, Folk / rock,
+  Rock (bVII), Canon, Borrowed iv, Jazz ii-V-I, Jazz turnaround, 12-bar blues.
+- Minor keys (and dorian, phrygian, the other minor-like modes): Epic minor, Minor cadence,
+  Andalusian, Minor rock, Minor circle, Minor ii-V-i, Minor blues.
+- Presets follow the key and mode, so the same preset sounds different in dorian than in minor.
+- Scales without 7 notes have no presets.
+
 ## Chord slots
 
 The strip at the top of the editor holds one slot per chord. Each slot sits directly above its
@@ -163,6 +176,8 @@ A note that sounds across a chord change gets the worst colour from all the chor
 - Both switches work during playback: switching off silences what's sounding, and switching
   on starts it for the rest of its length.
 - Adding a note plays it, and so does clicking a key on the keyboard on the left.
+- When a note you wrote and a chord note share a pitch, the shorter one ending doesn't cut off
+  the other: a pitch only stops when every note on it has ended.
 
 ## Export
 

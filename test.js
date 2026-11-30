@@ -62,6 +62,11 @@ eq(names(["2", "4"], T.makeKey("A", "hungarian-minor")), ["B-D#-F", "D#-F-A"]);
 eq(names(["1", "@D:minor-blues", "4"], C), ["C", "Fm/G#"]);
 eq(names(["1"], T.makeKey("Eb", "whole-tone")), ["Ebaug"]);
 
+// progression presets: major-key list in major keys, minor-key list in minor modes, none in 5-note scales
+assert.strictEqual(T.presetLabels(C)[0], "Pop   C G Am F");
+assert.strictEqual(T.presetLabels(Amin)[2], "Andalusian   Am G F E");
+eq(T.presetLabels(pent), ["Presets need a 7-note scale"]);
+
 // grid and quantize
 assert.strictEqual(T.parseGrid("1/16"), 0.25);
 assert.ok(Math.abs(T.parseGrid("1/8T") - 1 / 3) < 1e-9);
@@ -85,28 +90,43 @@ eq(slot(1, 0, 0).len, { n: 1, unit: "beat" });
 eq(slot(1, 0, 3).len, { n: 0.5, unit: "bar" });
 
 // preview: default 4 one-bar chords at 120 bpm (500 ms/beat, 8 s loop). Each chord = bass + 3 voices.
+// Output is "pitch velocity"; velocity 0 = off. Offs are timed by tick().
 const sent = []; global.outlet = (o, ...a) => { if (o === 1) sent.push(a); };
+const ons = () => sent.filter(a => a[1] > 0), offs = () => sent.filter(a => a[1] === 0);
 let now = 0; Date.now = () => now;
 T.chordsound(1);
 T.play(1);
 now = 10; T.tick();                    // just after beat 0: chord 1
-assert.strictEqual(sent.length, 4);
-eq(sent[0], [45, 70, 2000]);           // A bass, 1 bar = 2000 ms
-now = 2100; T.tick();                  // past beat 4: chord 2
-assert.strictEqual(sent.length, 8);
+eq(sent.slice(0, 4), [[45, 70], [57, 60], [60, 60], [64, 60]]);   // A bass + A C E
+now = 1990; T.tick();                  // chord 1 still sounding: no offs
+assert.strictEqual(offs().length, 0);
+now = 2011; T.tick();                  // chord 1 ends, chord 2 starts
+assert.strictEqual(ons().length, 8);
+assert.ok(offs().length >= 1);
 now = 8050; T.tick();                  // wrapped: chords 3 and 4 flushed, chord 1 again
-assert.strictEqual(sent.length, 20);
-eq(sent[16], [45, 70, 2000]);
-// harmony off mid-chord silences it at once; back on restarts it for the remaining time
-let n = sent.length; T.chordsound(0);
-eq(sent.slice(n).map(a => a[1]), [0, 0, 0, 0]);
-n = sent.length; now = 9050; T.tick();          // beat 2.1 of the loop, harmony off: nothing sent
-assert.strictEqual(sent.length, n);
+assert.strictEqual(ons().length, 20);
+// harmony off mid-chord silences it at once; back on restarts it for the rest of the chord
+T.chordsound(0);
+let n = sent.length; now = 9050; T.tick();      // harmony off: nothing new starts
+assert.strictEqual(ons().length, 20);
 T.chordsound(1);
 eq(sent.slice(n).map(a => a[1]), [70, 60, 60, 60]);
-assert.ok(Math.abs(sent[n][2] - 950) < 1);     // 1.9 beats left of chord 1 = 950 ms
+now = 9050 + 949; T.tick(); assert.strictEqual(sent.slice(n).filter(a => !a[1]).length, 0);  // 1.9 beats left = 950 ms
+now = 9050 + 951; T.tick(); assert.ok(sent.slice(n).filter(a => !a[1]).length >= 1);
 T.play(0);
-eq(sent[sent.length - 1], ["stop"]);
+// bug fix: a short note on a held chord tone must not cut the chord tone off
+sent.length = 0; now = 20000;
+T.chordsound(0);
+T.play(1);
+T.chordsound(1);                       // nothing at playBeat -1; start chords from the loop start
+now = 20010; T.tick();                 // chord 1 (A minor) starts, includes 60 (C)
+T.audition(60);                        // same pitch as a chord tone (C), 250 ms: retriggers it
+const startLen = sent.length;
+now = 20300; T.tick();                 // audition over, chord still holding: no off for 60
+assert.ok(!sent.slice(startLen).some(a => a[0] === 60 && a[1] === 0));
+now = 22100; T.tick();                 // chord over: 60 released
+assert.ok(sent.slice(startLen).some(a => a[0] === 60 && a[1] === 0));
+T.play(0);
 
 // export goes to the first empty slot on the device's track; a new scene when all are full
 const calls = [], full = new Set(["0", "1"]);

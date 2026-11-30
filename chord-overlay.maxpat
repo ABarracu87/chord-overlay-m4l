@@ -844,25 +844,6 @@
               },
               {
                 "box": {
-                  "id": "e-tii",
-                  "maxclass": "newobj",
-                  "numinlets": 1,
-                  "numoutlets": 2,
-                  "patching_rect": [
-                    880.0,
-                    1200.0,
-                    40.0,
-                    22.0
-                  ],
-                  "text": "t i i",
-                  "outlettype": [
-                    "int",
-                    "int"
-                  ]
-                }
-              },
-              {
-                "box": {
                   "id": "e-metro",
                   "maxclass": "newobj",
                   "numinlets": 2,
@@ -910,43 +891,6 @@
                     22.0
                   ],
                   "text": "prepend play",
-                  "outlettype": [
-                    ""
-                  ]
-                }
-              },
-              {
-                "box": {
-                  "id": "e-mk",
-                  "maxclass": "newobj",
-                  "numinlets": 3,
-                  "numoutlets": 2,
-                  "patching_rect": [
-                    10.0,
-                    1200.0,
-                    105.0,
-                    22.0
-                  ],
-                  "text": "makenote 100 250",
-                  "outlettype": [
-                    "float",
-                    "float"
-                  ]
-                }
-              },
-              {
-                "box": {
-                  "id": "e-pk",
-                  "maxclass": "newobj",
-                  "numinlets": 2,
-                  "numoutlets": 1,
-                  "patching_rect": [
-                    10.0,
-                    1230.0,
-                    55.0,
-                    22.0
-                  ],
-                  "text": "pack 0 0",
                   "outlettype": [
                     ""
                   ]
@@ -1081,6 +1025,24 @@
                   "text": "prepend mutenotes",
                   "outlettype": [
                     ""
+                  ]
+                }
+              },
+              {
+                "box": {
+                  "id": "e-clk",
+                  "maxclass": "newobj",
+                  "text": "loadmess 1",
+                  "numinlets": 1,
+                  "numoutlets": 1,
+                  "outlettype": [
+                    ""
+                  ],
+                  "patching_rect": [
+                    880.0,
+                    1200.0,
+                    70.0,
+                    22.0
                   ]
                 }
               }
@@ -1425,47 +1387,11 @@
               {
                 "patchline": {
                   "source": [
-                    "e-play",
-                    0
-                  ],
-                  "destination": [
-                    "e-tii",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "e-tii",
-                    1
-                  ],
-                  "destination": [
-                    "e-playpre",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
                     "e-playpre",
                     0
                   ],
                   "destination": [
                     "e-roll",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "e-tii",
-                    0
-                  ],
-                  "destination": [
-                    "e-metro",
                     0
                   ]
                 }
@@ -1490,54 +1416,6 @@
                   ],
                   "destination": [
                     "e-roll",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "e-roll",
-                    1
-                  ],
-                  "destination": [
-                    "e-mk",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "e-mk",
-                    0
-                  ],
-                  "destination": [
-                    "e-pk",
-                    0
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "e-mk",
-                    1
-                  ],
-                  "destination": [
-                    "e-pk",
-                    1
-                  ]
-                }
-              },
-              {
-                "patchline": {
-                  "source": [
-                    "e-pk",
-                    0
-                  ],
-                  "destination": [
-                    "e-mf",
                     0
                   ]
                 }
@@ -1598,6 +1476,42 @@
                   ],
                   "destination": [
                     "e-roll",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "e-roll",
+                    1
+                  ],
+                  "destination": [
+                    "e-mf",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "e-play",
+                    0
+                  ],
+                  "destination": [
+                    "e-playpre",
+                    0
+                  ]
+                }
+              },
+              {
+                "patchline": {
+                  "source": [
+                    "e-clk",
+                    0
+                  ],
+                  "destination": [
+                    "e-metro",
                     0
                   ]
                 }
