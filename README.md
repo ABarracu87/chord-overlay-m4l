@@ -57,9 +57,15 @@ MIDI output, not to a Live instrument.
   - The chord menu says `note 1`, `note 2` and so on instead of Roman numerals, and degrees past
     the end of the scale are marked "not in this scale".
   - A shape with no common name is shown as an inversion (`Fm/G#`) or by its notes (`B-D#-F`).
+  - Roles (`home`, `calm`, `away`, `tension`) use the same note rule as the 7-note modes. With no
+    half step under the tonic, pentatonic scales have few `tension` chords.
+  - Whole tone, both diminished scales and the Messiaen modes repeat when shifted (whole tone every
+    2 semitones), so no note is a natural home. Note 1 is `home` only because you chose the key;
+    every other chord is labelled `colour`.
 - **Get Live scale** reads Live 12's Scale setting into the device. **Send scale to Live** pushes the device's
   key to Live, so Live's own clip highlighting matches.
-- Note names are spelled for the key: Bb major shows Eb, not D#. G# harmonic minor shows F##.
+- Note names are spelled for the key: Bb major shows Eb, not D#. G# harmonic minor shows F##. Scales without 7 notes borrow the spelling of the
+  tonic's major key (if they have a major 3rd) or minor key: C minor pentatonic is C Eb F G Bb.
 
 ## Progression presets
 
@@ -68,9 +74,11 @@ chords it gives in your current key, so you can see what you'll get before you c
 fills the chord slots; after that you can change any slot or add more with **+**.
 
 - Major keys (and lydian, mixolydian): Pop, Pop with a sad start, 50s doo-wop, Folk / rock,
-  Rock (bVII), Canon, Borrowed iv, Jazz ii-V-I, Jazz turnaround, 12-bar blues.
-- Minor keys (and dorian, phrygian, the other minor-like modes): Epic minor, Minor cadence,
-  Andalusian, Minor rock, Minor circle, Minor ii-V-i, Minor blues.
+  Plagal sway, Rock (bVII), Rising, Canon, Circle of fifths, Borrowed iv, Royal road, Neo-soul,
+  Jazz ii-V-I, Jazz turnaround, Backdoor, Lydian vamp, Mixolydian vamp, 12-bar blues.
+- Minor keys (and dorian, phrygian, the other minor-like modes): Epic minor, Dark pop, Minor
+  cadence, Andalusian, Minor rock, Minor circle, Dorian vamp, Phrygian vamp, Minor ii-V-i, Minor blues.
+- Chords can be longer than a bar: the ii-V-I ends on a 2-bar I, and the blues is 12 bars long.
 - Presets follow the key and mode, so the same preset sounds different in dorian than in minor.
 - Scales without 7 notes have no presets.
 
@@ -85,7 +93,7 @@ list, then click an option.
 
 | Field | Options |
 |---|---|
-| Chord | Shown as the real chord name, its numeral and what it does: `home` (the tonic), `away`, `calm`, `tension`, `borrowed` or `leads to X`. Choices are I to VII, borrowed (`bII`, `bIII`, `#iv°`, `bVI`, `bVII`), secondary (`V/ii`, `V/iii`, `V/IV`, `V/V`, `V/vi`, `vii°/V`) |
+| Chord | Shown as the real chord name, its numeral and what it does: `home` (the tonic), `away`, `calm`, `tension`, `colour`, `borrowed` or `leads to X`. Roles come from the chord's notes, so they follow the mode: `VII` is `away` in minor, `vi°` is `tension` in dorian. Choices are I to VII, borrowed (`bII`, `bIII`, `#iv°`, `bVI`, `bVII`), secondary (`V/ii`, `V/iii`, `V/IV`, `V/V`, `V/vi`, `vii°/V`) |
 | Quality | `from scale`, `scale + 7th` and `scale + 9th` build from the scale, so they change when you change the mode. Or choose a fixed quality: `maj`, `m`, `7`, `maj7`, `m7`, `m7b5`, `9` and others. |
 | Length | 1, 2 or 3 beats, 1/2 bar, or 1 to 4 bars |
 | Inversion | root, 1st, 2nd or 3rd (3rd only applies to 7th chords) |

@@ -58,13 +58,23 @@ const pent = T.makeKey("C", "major-pentatonic");
 eq(names(["1", "2", "3", "5"], pent), ["C", "Dsus4", "E7sus4(no5)", "Am"]);
 assert.strictEqual(T.parseChordToken("6", pent), null);                   // no 6th note in a 5-note scale
 eq(T.degLabels(pent)[6], "—   note 6   not in this scale");
+eq(T.degLabels(pent).slice(1, 6).map(l => l.split("   ")[2]), ["home", "away", "tension", "calm", "calm"]);
+eq(T.degLabels(T.makeKey("C", "whole-tone"))[3], "Eaug   note 3   colour");   // symmetric: no natural home
 eq(names(["2", "4"], T.makeKey("A", "hungarian-minor")), ["B-D#-F", "D#-F-A"]);
 eq(names(["1", "@D:minor-blues", "4"], C), ["C", "Fm/G#"]);
 eq(names(["1"], T.makeKey("Eb", "whole-tone")), ["Ebaug"]);
+const notesOf = (t, m) => { const k = T.makeKey(t, m); return k.scale.map(iv => T.spell((k.pc + iv) % 12, k)).join(" "); };
+eq(notesOf("C", "minor-pentatonic"), "C Eb F G Bb");      // spelled from C minor, not with sharps
+eq(notesOf("C", "minor-blues"), "C Eb F F# G Bb");
+eq(notesOf("E", "minor-pentatonic"), "E G A B D");
 
 // progression presets: major-key list in major keys, minor-key list in minor modes, none in 5-note scales
 assert.strictEqual(T.presetLabels(C)[0], "Pop   C G Am F");
-assert.strictEqual(T.presetLabels(Amin)[2], "Andalusian   Am G F E");
+assert.ok(T.presetLabels(Amin).includes("Andalusian   Am G F E"));
+assert.ok(T.presetLabels(C).includes("Jazz ii-V-I   Dm7 G7 Cmaj7"));
+assert.ok(T.presetLabels(C).includes("Backdoor   Dm7 Bb7 Cmaj7"));                 // flat spelling kept
+assert.ok(T.presetLabels(C).includes("Lydian vamp   C D"));
+assert.ok(T.presetLabels(C).includes("Mixolydian vamp   C Bb"));
 eq(T.presetLabels(pent), ["Presets need a 7-note scale"]);
 
 // grid and quantize
@@ -84,7 +94,14 @@ eq(slot(16, 1).name, "B7");                                               // V/V
 eq(slot(1, 0, 5, 1).name, "Am/C");                                        // 1st inversion
 eq(slot(1, 0, 5, 3).name, "Am");                                          // 3rd inv ignored on a triad
 eq(T.degLabels(Amin).slice(0, 2), ["— remove chord", "Am   i   home"]);       // novice menu: name, numeral, role
-eq(T.degLabels(Amin)[11], "F   bVI   same as VI");                       // duplicate borrowed chord flagged
+eq(T.degLabels(Amin)[11], "F   bVI   same as VI");
+// roles follow the mode: bVII in minor is away, vi° in dorian and #iv° in lydian are tension
+const roles = m => T.degLabels(T.makeKey("C", m)).slice(1, 8).map(l => l.split("   ")[2]);
+eq(roles("major"), ["home", "away", "calm", "away", "tension", "calm", "tension"]);
+eq(roles("minor")[6], "away");
+eq(roles("dorian")[5], "tension");
+eq(roles("lydian")[3], "tension");
+eq(roles("mixolydian")[2], "tension");                       // duplicate borrowed chord flagged
 eq(T.degLabels(C)[16], "D   V/V   leads to G");
 eq(slot(1, 0, 0).len, { n: 1, unit: "beat" });
 eq(slot(1, 0, 3).len, { n: 0.5, unit: "bar" });

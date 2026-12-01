@@ -105,9 +105,15 @@ function makeKey(tonicName, mode) {
   const t = parseNote(tonicName);
   if (!t || !MODES[mode]) return null;
   const scale = MODES[mode], names = {};
-  if (scale.length !== 7) {               // no one-letter-per-degree spelling: flats or sharps by tonic
-    const table = /b/.test(tonicName) || tonicName === "F" ? FLATS : SHARPS;
-    scale.forEach(iv => { names[(t.pc + iv) % 12] = table[(t.pc + iv) % 12]; });
+  if (scale.length !== 7) {
+    // No one-letter-per-degree spelling. Borrow it from the tonic's major key (scale has a major 3rd)
+    // or minor key (it doesn't): C minor blues = C Eb F F# G Bb. Notes outside that key are spelled
+    // as b2, b3, #4, #5 (major) / b6 (minor), b7.
+    const minor = !scale.includes(4), parent = makeKey(tonicName, minor ? "minor" : "major");
+    scale.forEach(iv => {
+      const pc = (t.pc + iv) % 12;
+      names[pc] = parent.names[pc] || (iv === 6 || (iv === 8 && !minor) ? SHARPS : FLATS)[pc];
+    });
   } else scale.forEach((iv, d) => {
     const letter = (t.letter + d) % 7, pc = (t.pc + iv) % 12;
     const diff = ((pc - LETTER_PC[letter] + 18) % 12) - 6;   // -6..5 semitones from the natural letter
@@ -227,7 +233,7 @@ function parseChordToken(tok, key) {
   } else {
     const m = /^([A-G][#b]?)(.*?)(?:\/([A-G][#b]?))?$/.exec(main);
     if (!m || !(m[2] in QUAL)) return null;
-    root = parseNote(m[1]).pc;
+    root = parseNote(m[1]).pc; rootName = m[1];   // keep the spelling as written: Bb7 stays Bb7 in C
     ivs = QUAL[m[2]];
     if (m[3]) bass = parseNote(m[3]).pc;
   }
@@ -355,39 +361,62 @@ function slotChord(s, key) {
 
 // Degree menu for novices: the real chord name first, then the numeral and what the chord does.
 // ponytail: role words are rough rules of thumb by degree (1 home, 2/4 away, 3/6 calm, 5/7 tension).
-// Classic progressions. Each chord = [degree, quality] as indexes into DEG_OPTS / QUAL_OPTS
-// (quality 0 = from scale, 1 = scale + 7th, 3 = maj, 4 = m, 12 = 7), one bar each. Plain degrees
-// follow the key, so a preset works in any key. Major-key presets are offered when the scale has a
-// major 3rd, minor-key ones when it has a minor 3rd, and only if every chord exists in the scale.
+// Classic progressions. Each chord = [degree, quality, length] as indexes into DEG_OPTS / QUAL_OPTS /
+// LEN_OPTS. Quality: 0 from scale, 1 scale + 7th, 3 maj, 12 = 7. Length: 4 = 1 bar (default), 5 = 2 bars.
+// Plain degrees follow the key, so a preset works in any key. Major-key presets are offered when the
+// scale has a major 3rd, minor-key ones when it has a minor 3rd, and only if every chord exists.
 const PRESETS = [
   ["maj", "Pop", [[1], [5], [6], [4]]],
   ["maj", "Pop, sad start", [[6], [4], [1], [5]]],
   ["maj", "50s doo-wop", [[1], [6], [4], [5]]],
   ["maj", "Folk / rock", [[1], [4], [5], [1]]],
+  ["maj", "Plagal sway", [[1], [4], [1], [4]]],
   ["maj", "Rock (bVII)", [[1], [12], [4], [1]]],
+  ["maj", "Rising", [[1], [2], [3], [4]]],
   ["maj", "Canon", [[1], [5], [6], [3], [4], [1], [4], [5]]],
+  ["maj", "Circle of fifths", [[1], [4], [7], [3], [6], [2], [5], [1]]],
   ["maj", "Borrowed iv", [[1], [3], [4], [4, 4]]],
-  ["maj", "Jazz ii-V-I", [[2, 1], [5, 1], [1, 1], [1, 1]]],
+  ["maj", "Royal road", [[4, 1], [5, 1], [3, 1], [6]]],
+  ["maj", "Neo-soul", [[2, 1], [5, 1], [3, 1], [6, 1]]],
+  ["maj", "Jazz ii-V-I", [[2, 1], [5, 1], [1, 1, 5]]],
   ["maj", "Jazz turnaround", [[1, 1], [6, 1], [2, 1], [5, 1]]],
-  ["maj", "12-bar blues", [[1, 12], [1, 12], [1, 12], [1, 12], [4, 12], [4, 12], [1, 12], [1, 12], [5, 12], [4, 12], [1, 12], [5, 12]]],
+  ["maj", "Backdoor", [[2, 1], [12, 12], [1, 1, 5]]],
+  ["maj", "Lydian vamp", [[1, 0, 5], [2, 3, 5]]],
+  ["maj", "Mixolydian vamp", [[1, 0, 5], [12, 0, 5]]],
+  ["maj", "12-bar blues", [[1, 12, 7], [4, 12, 5], [1, 12, 5], [5, 12], [4, 12], [1, 12], [5, 12]]],
   ["min", "Epic minor", [[1], [6], [3], [7]]],
+  ["min", "Dark pop", [[1], [6], [7], [1]]],
   ["min", "Minor cadence", [[1], [4], [5, 3], [1]]],
   ["min", "Andalusian", [[1], [7], [6], [5, 3]]],
   ["min", "Minor rock", [[1], [7], [6], [7]]],
   ["min", "Minor circle", [[1], [4], [7], [3]]],
-  ["min", "Minor ii-V-i", [[2, 1], [5, 12], [1, 1], [1, 1]]],
-  ["min", "Minor blues", [[1, 1], [1, 1], [1, 1], [1, 1], [4, 1], [4, 1], [1, 1], [1, 1], [5, 1], [4, 1], [1, 1], [5, 1]]],
+  ["min", "Dorian vamp", [[1, 0, 5], [4, 3, 5]]],
+  ["min", "Phrygian vamp", [[1, 0, 5], [8, 0, 5]]],
+  ["min", "Minor ii-V-i", [[2, 1], [5, 12], [1, 1, 5]]],
+  ["min", "Minor blues", [[1, 1, 7], [4, 1, 5], [1, 1, 5], [5, 1], [4, 1], [1, 1], [5, 1]]],
 ];
-const presetSlots = pr => pr[2].map(([deg, qual]) => ({ deg, qual: qual || 0, len: 4, inv: 0 }));
+const presetSlots = pr => pr[2].map(([deg, qual, len]) => ({ deg, qual: qual || 0, len: len || 4, inv: 0 }));
 function presetsFor(key) {
   if (key.scale.length !== 7) return [];   // degree numbers mean other chords in 5-, 6- and 8-note scales
   const family = key.pcs.includes((key.pc + 4) % 12) ? "maj" : "min";
   return PRESETS.filter(pr => pr[0] === family && presetSlots(pr).every(sl => slotChord(sl, key)));
 }
 // Menu label: the name, then the chords it gives in the current key.
-const presetLabels = key => presetsFor(key).length === 0 ? ["Presets need a 7-note scale"] : presetsFor(key).map(pr => pr[1] + "   " + presetSlots(pr).map(sl => slotChord(sl, key).name).join(" "));
+const presetLabels = key => presetsFor(key).length === 0 ? ["Presets need a 7-note scale"]
+  : presetsFor(key).map(pr => pr[1] + "   " + presetSlots(pr).map(sl => slotChord(sl, key).name).join(" "));
 
-const ROLE = ["", "home", "away", "calm", "away", "tension", "calm", "tension"];
+// What a chord does in its key, from its notes, so it holds in every mode:
+// no perfect 5th (dim/aug) = tension; shares 2 notes with the home chord = calm;
+// holds the note a half step below home (it pulls there) = tension; anything else = away.
+function roleOf(c, home, key) {
+  if (c.root === home.root) return "home";
+  if (!c.ivs.includes(7)) return "tension";
+  if (c.pcs.filter(p => home.pcs.includes(p)).length >= 2) return "calm";
+  return c.pcs.includes((key.pc + 11) % 12) ? "tension" : "away";
+}
+// Whole tone, diminished and Messiaen scales repeat when shifted (e.g. whole tone by 2 semitones),
+// so no note is a natural home: their chords are labelled "colour" instead of a job.
+const symmetric = key => [1, 2, 3, 4, 5, 6].some(t => key.scale.every(iv => key.scale.includes((iv + t) % 12)));
 function degLabels(key) {
   const at = deg => slotChord({ deg, qual: 0, len: 4, inv: 0 }, key);
   const inKey = [1, 2, 3, 4, 5, 6, 7].map(at).filter(Boolean);
@@ -396,7 +425,7 @@ function degLabels(key) {
     if (i <= 7 && i > key.scale.length) return "—   note " + i + "   not in this scale";
     const seven = key.scale.length === 7, c = at(i), twin = i > 7 && inKey.find(k => k.name === c.name);
     const target = d.split("/")[1];
-    const role = i <= 7 ? (seven ? ROLE[i] : "")
+    const role = i <= 7 ? (i > 1 && symmetric(key) ? "colour" : roleOf(c, inKey[0], key))
       : twin ? (seven ? "same as " + twin.numeral : "already in the scale")
       : target ? "leads to " + (seven ? at(ROMAN[target.toLowerCase()] + 1) : parseChordToken(target, key)).name
       : "borrowed";
